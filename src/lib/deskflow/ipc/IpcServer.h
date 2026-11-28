@@ -59,6 +59,10 @@ protected:
   //! Writes a message to a client, adding the newline
   void writeToClient(ClientId client, const std::string &message);
 
+  virtual void clientHello(ClientId)
+  {
+  }
+
   //! Calls a handler if it is set
   template <typename Handler, typename... Args> static void notify(const Handler &handler, Args &&...args)
   {

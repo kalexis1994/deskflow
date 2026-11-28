@@ -11,6 +11,7 @@ import { FingerprintPromptCard, SecurityCard } from "./tls/Security";
 import { ClipboardCard } from "./clipboard/ClipboardCard";
 import { UpdateCard } from "./update/UpdateCard";
 import { AboutCard } from "./about/AboutCard";
+import { ClientCard } from "./ClientCard";
 import { t, tn, useLanguage, type Key } from "./i18n";
 import { tNode } from "./i18n/react";
 import { useUpdate } from "./update/useUpdate";
@@ -82,7 +83,13 @@ export default function App() {
           autostart={df.autostart}
         />
         {ov.coreMode === "client" && (
-          <ClientCard host={ov.remoteHost} port={ov.port} running={running} busy={df.busy} onSave={(remoteHost) => df.save({ remoteHost })} />
+          <ClientCard
+            overview={ov}
+            running={running}
+            busy={df.busy || core.process === "starting" || core.process === "stopping"}
+            onSave={(remoteHost) => df.save({ remoteHost })}
+            onConnect={df.connectHost}
+          />
         )}
       </Panel>
 
@@ -282,7 +289,7 @@ function StatusCard({ core, ov, retryIn, address, busy, onStart, onStop, autosta
             </button>
           )
         ) : (
-          <button className="btn btn--primary" onClick={onStart} disabled={busy || ov.coreMode === "none"}>
+          <button className="btn btn--primary" onClick={onStart} disabled={busy || ov.coreMode === "none" || (ov.coreMode === "client" && !ov.remoteHost.trim())}>
             {t("app.status.start")}
           </button>
         )}
@@ -324,34 +331,6 @@ function Alerts({ core, ov, error, onDismissError }: { core: CoreState; ov: Over
         </div>
       ))}
     </div>
-  );
-}
-
-function ClientCard({ host, port, running, busy, onSave }: { host: string; port: number; running: boolean; busy: boolean; onSave: (h: string) => void }) {
-  const [value, setValue] = useState(host);
-  useEffect(() => setValue(host), [host]);
-  const dirty = value.trim() !== host && value.trim() !== "";
-
-  return (
-    <section className="card">
-      <h3>{t("app.client.title")}</h3>
-      <form
-        className="field-row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (dirty) onSave(value.trim());
-        }}
-      >
-        <label className="field">
-          <span className="field__label">{t("app.client.address.label")}</span>
-          <input value={value} onChange={(e) => setValue(e.target.value)} placeholder={t("app.client.address.placeholder")} spellCheck={false} />
-        </label>
-        <button className={`btn ${dirty ? "btn--primary" : "btn--secondary"}`} type="submit" disabled={!dirty || busy}>
-          {running ? t("app.client.saveAndReconnect") : t("common.save")}
-        </button>
-      </form>
-      <p className="muted small">{t("app.client.port", { port })}</p>
-    </section>
   );
 }
 

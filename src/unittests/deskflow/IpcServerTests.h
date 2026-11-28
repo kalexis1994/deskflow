@@ -15,6 +15,7 @@ class IpcServerTests : public QObject
   Q_OBJECT
 private Q_SLOTS:
   void helloReplaysQueuedMessages();
+  void laterGuiReceivesCurrentConnectionState();
   void versionMismatch();
   void helloWithoutVersionDisconnects();
   void messagesSplitAcrossWrites();

@@ -233,11 +233,11 @@ private:
   //! Tells the GUI about clipboard activity (only the clipboard, not the X11 selection)
   void reportClipboard(ClipboardID id, const deskflow::clipboard::Activity &activity) const;
   void sendEvent(deskflow::EventTypes);
-  void sendConnectionFailedEvent(const char *msg);
+  void sendConnectionFailedEvent(const char *message, const char *code = nullptr);
   void setupConnecting();
   void setupConnection();
   bool setupComputer(int16_t protocolMinor);
-  void setupTimer();
+  void setupTimer(double timeout);
   void cleanup();
   void cleanupConnecting();
   void cleanupConnection();

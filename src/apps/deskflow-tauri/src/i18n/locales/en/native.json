@@ -1,4 +1,10 @@
 {
+  "error.discovery.search": "Could not search the network for hosts: {reason}",
+  "error.discovery.expired": "Search the network for this host again.",
+  "error.discovery.unreachable": "The host port is no longer responding. Search for it again.",
+  "error.discovery.tlsMismatch": "The host and this computer must use matching TLS settings.",
+  "error.discovery.clientOnly": "Select client mode to connect to a discovered host.",
+  "error.engine.restartTimeout": "The previous process did not stop in time. Wait for it to stop, then try again.",
   "tray.starting": "Starting…",
   "tray.stopping": "Stopping…",
   "tray.off": "Off",

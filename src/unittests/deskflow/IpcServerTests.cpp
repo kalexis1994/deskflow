@@ -103,6 +103,24 @@ void IpcServerTests::helloReplaysQueuedMessages()
   QCOMPARE(client.readLine(), QStringLiteral("secureSocket=TLSv1.3"));
 }
 
+void IpcServerTests::laterGuiReceivesCurrentConnectionState()
+{
+  const auto name = testName("current-state");
+  CoreIpcServer server(name);
+  server.listen();
+
+  Client first;
+  QVERIFY(first.connect(name));
+  QVERIFY(first.hello());
+  ipcSendConnectionState(deskflow::core::ConnectionState::Listening);
+  QCOMPARE(first.readLine(), QStringLiteral("connectionState=Listening"));
+
+  Client later;
+  QVERIFY(later.connect(name));
+  QVERIFY(later.hello());
+  QCOMPARE(later.readLine(), QStringLiteral("connectionState=Listening"));
+}
+
 void IpcServerTests::versionMismatch()
 {
   CoreIpcServer server(testName("mismatch"));

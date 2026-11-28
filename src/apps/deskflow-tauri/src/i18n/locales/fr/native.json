@@ -1,4 +1,10 @@
 {
+  "error.discovery.search": "La recherche d’hôtes sur le réseau a échoué : {reason}",
+  "error.discovery.expired": "Recherchez de nouveau cet hôte sur le réseau.",
+  "error.discovery.unreachable": "Le port de l’hôte ne répond plus. Relancez la recherche.",
+  "error.discovery.tlsMismatch": "L’hôte et cet ordinateur doivent utiliser les mêmes réglages TLS.",
+  "error.discovery.clientOnly": "Sélectionnez le mode client pour vous connecter à un hôte détecté.",
+  "error.engine.restartTimeout": "Le processus précédent ne s’est pas arrêté à temps. Attendez son arrêt avant de réessayer.",
   "tray.starting": "Démarrage…",
   "tray.stopping": "Arrêt…",
   "tray.off": "Arrêté",

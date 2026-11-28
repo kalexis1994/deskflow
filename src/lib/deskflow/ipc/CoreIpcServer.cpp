@@ -41,6 +41,21 @@ bool CoreIpcServer::exists()
   return s_instance != nullptr;
 }
 
+void CoreIpcServer::setConnectionState(ConnectionState state)
+{
+  const std::scoped_lock lock{m_connectionMutex};
+  m_connectionState = state;
+  broadcastCommand("connectionState", std::string(deskflow::enumToString(state)), true);
+}
+
+void CoreIpcServer::clientHello(ClientId client)
+{
+  const std::scoped_lock lock{m_connectionMutex};
+  if (m_connectionState) {
+    writeToClient(client, "connectionState=" + std::string(deskflow::enumToString(*m_connectionState)));
+  }
+}
+
 void CoreIpcServer::processCommand(ClientId client, const std::string &command, const std::vector<std::string> &)
 {
   if (command == "stop") {

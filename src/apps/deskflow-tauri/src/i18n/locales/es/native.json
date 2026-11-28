@@ -1,4 +1,10 @@
 {
+  "error.discovery.search": "No se pudo buscar hosts en la red: {reason}",
+  "error.discovery.expired": "Volvé a buscar el host en la red.",
+  "error.discovery.unreachable": "El puerto del host ya no responde. Volvé a buscarlo.",
+  "error.discovery.tlsMismatch": "El host y esta computadora deben usar la misma configuración de TLS.",
+  "error.discovery.clientOnly": "Elegí el modo cliente para conectarte a un host descubierto.",
+  "error.engine.restartTimeout": "El proceso anterior no se detuvo a tiempo. Esperá a que se detenga y volvé a intentar.",
   "tray.starting": "Iniciando…",
   "tray.stopping": "Deteniendo…",
   "tray.off": "Apagado",

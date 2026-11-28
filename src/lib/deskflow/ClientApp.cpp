@@ -166,7 +166,7 @@ void ClientApp::handleClientRestart(const Event &, EventQueueTimer *timer)
 void ClientApp::scheduleClientRestart(double retryTime)
 {
   LOG_DEBUG("retry in %.0f seconds", retryTime);
-  ipcSendToClient("retryIn", std::to_string(std::llround(retryTime)));
+  ipcSendToClient("retryIn", std::to_string(std::llround(retryTime)), true);
   // install a timer and handler to retry later
   EventQueueTimer *timer = getEvents()->newOneShotTimer(retryTime, nullptr);
   getEvents()->addHandler(EventTypes::Timer, timer, [this, timer](const auto &e) { handleClientRestart(e, timer); });
@@ -175,6 +175,7 @@ void ClientApp::scheduleClientRestart(double retryTime)
 void ClientApp::handleClientConnected()
 {
   LOG_DEBUG("connected to server");
+  ipcSendToClient("connectionFailure", {}, true);
   ipcSendConnectionState(deskflow::core::ConnectionState::Connected);
   // Reset server index on successful connection
   m_currentServerIndex = 0;

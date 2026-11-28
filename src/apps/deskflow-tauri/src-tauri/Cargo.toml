@@ -27,6 +27,7 @@ tokio = { version = "1", features = ["io-util", "net", "process", "sync", "time"
 sha2 = "0.10"
 base64 = "0.22"
 tauri-plugin-updater = "2.14.1"
+mdns-sd = { version = "0.21", default-features = false, features = ["async"] }
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

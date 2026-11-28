@@ -38,6 +38,7 @@ export interface CoreState {
   fingerprintPrompt: FingerprintPrompt | null;
   unrecognisedClient: string | null;
   refusal: ConnectionRefusal | null;
+  connectionFailure?: string | null;
   retryAt: number | null;
   missingLayouts: string | null;
   /** The computer whose game has the mouse, while the server follows it. */
@@ -71,4 +72,12 @@ export interface Autostart {
 export interface Changes {
   coreMode?: CoreMode;
   remoteHost?: string;
+}
+
+export interface DiscoveredHost {
+  id: string;
+  name: string;
+  address: string;
+  tlsEnabled: boolean;
+  reachable: boolean;
 }

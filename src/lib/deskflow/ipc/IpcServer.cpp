@@ -124,13 +124,16 @@ void IpcServer::processMessage(ClientId client, const std::string &message)
     writeToClient(client, "hello=" + versionId);
 
     // Replay messages that were queued before any clients connected.
-    std::scoped_lock lock{m_mutex};
-    LOG_VERBOSE("ipc server replaying %zu pending messages", m_pendingMessages.size());
-    for (const auto &pending : m_pendingMessages) {
-      LOG_VERBOSE("%s ipc server replaying: %s", m_typeName.c_str(), pending.c_str());
-      writeToClient(client, pending);
+    {
+      std::scoped_lock lock{m_mutex};
+      LOG_VERBOSE("ipc server replaying %zu pending messages", m_pendingMessages.size());
+      for (const auto &pending : m_pendingMessages) {
+        LOG_VERBOSE("%s ipc server replaying: %s", m_typeName.c_str(), pending.c_str());
+        writeToClient(client, pending);
+      }
+      m_pendingMessages.clear();
     }
-    m_pendingMessages.clear();
+    clientHello(client);
   } else if (command == "noop") {
     LOG_DEBUG("%s ipc server got noop message", m_typeName.c_str());
     writeToClient(client, "ok");

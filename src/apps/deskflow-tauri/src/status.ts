@@ -21,10 +21,15 @@ export function describeStatus(
   if (core.process === "starting") return { tone: "busy", title: t("app.status.starting.title"), detail: t("app.status.starting.detail") };
   if (core.process === "stopping") return { tone: "busy", title: t("app.status.stopping.title"), detail: t("app.status.stopping.detail") };
   if (core.process === "stopped" || core.ipc === "disconnected") {
-    return { tone: "off", title: t("app.status.off.title"), detail: t("app.status.off.detail") };
+    return {
+      tone: "off",
+      title: t("app.status.off.title"),
+      detail: ov.coreMode === "client" && !host ? t("app.status.off.findHost") : t("app.status.off.detail"),
+    };
   }
 
   const isServer = ov.coreMode === "server";
+  const retry = retryIn !== null && retryIn > 0 ? t("app.status.connecting.retry", { seconds: retryIn }) : null;
   switch (core.connection) {
     case "Connected":
       if (isServer) {
@@ -54,15 +59,27 @@ export function describeStatus(
     case "Connecting":
       if (isServer) return { tone: "busy", title: t("app.status.preparing.title"), detail: t("app.status.preparing.detail") };
       return {
-        tone: core.refusal ? "warn" : "busy",
+        tone: core.refusal || core.connectionFailure ? "warn" : "busy",
         title: host ? t("app.status.connecting.title", { host }) : t("app.status.connecting.titleUnknown"),
         detail:
-          retryIn !== null && retryIn > 0
-            ? t("app.status.connecting.retry", { seconds: retryIn })
-            : t("app.status.connecting.hint"),
+          core.fingerprintPrompt
+            ? t("app.status.connecting.fingerprint")
+            : [describeConnectionFailure(core.connectionFailure), retry].filter(Boolean).join(" ") || t("app.status.connecting.hint"),
       };
     default:
-      return { tone: "warn", title: t("app.status.disconnected.title"), detail: t("app.status.disconnected.detail") };
+      return { tone: "warn", title: t("app.status.disconnected.title"), detail: (!isServer && retry) || t("app.status.disconnected.detail") };
+  }
+}
+
+function describeConnectionFailure(failure: string | null | undefined) {
+  switch (failure) {
+    case "serverHelloTimeout":
+    case "serverSetupTimeout":
+    case "setupWriteFailed":
+    case "setupDisconnected":
+      return t(`app.status.connecting.${failure}`);
+    default:
+      return failure;
   }
 }
 

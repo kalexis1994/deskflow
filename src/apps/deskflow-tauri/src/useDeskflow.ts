@@ -72,22 +72,38 @@ export function useDeskflow() {
       .catch((e) => setError(String(e)));
   }, []);
 
+  const connectHost = useCallback(
+    (id: string) =>
+      run(async () => {
+        try {
+          const overview = await invoke<Overview>("connect_discovered_host", { id });
+          setInfo((prev) => (prev ? { ...prev, overview } : prev));
+        } catch (error) {
+          // The address may have been saved before a core start or restart failed.
+          const latest = await invoke<AppInfo>("app_info").catch(() => null);
+          if (latest) setInfo(latest);
+          throw error;
+        }
+      }),
+    [run],
+  );
+
   // the service remembers what to start on boot only while it runs the core, so re-check on changes
   const process = core?.process;
   useEffect(() => {
     invoke<Autostart>("autostart_status").then(setAutostart, () => setAutostart(null));
   }, [process, info?.overview.processMode]);
 
-  return { info, core, log, address, autostart, busy, error, dismissError: () => setError(null), start, stop, save, refresh };
+  return { info, core, log, address, autostart, busy, error, dismissError: () => setError(null), start, stop, save, refresh, connectHost };
 }
 
 /** Seconds left until `deadline` (ms since epoch), refreshed every second. */
 export function useCountdown(deadline: number | null) {
-  const [now, setNow] = useState(Date.now());
+  const [, setNow] = useState(Date.now);
   useEffect(() => {
     if (deadline === null) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [deadline]);
-  return deadline === null ? null : Math.max(0, Math.ceil((deadline - now) / 1000));
+  return deadline === null ? null : Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
 }

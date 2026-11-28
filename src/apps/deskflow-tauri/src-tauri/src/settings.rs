@@ -202,6 +202,8 @@ pub struct Overview {
     pub process_mode: ProcessMode,
     pub remote_host: String,
     pub port: u16,
+    #[serde(skip)]
+    pub interface: String,
     pub tls_enabled: bool,
     pub portable: bool,
 }
@@ -244,6 +246,7 @@ pub fn read_overview() -> std::io::Result<Overview> {
             .get("core", "port")
             .and_then(|p| p.parse().ok())
             .unwrap_or(24800),
+        interface: ini.get("core", "interface").unwrap_or_default(),
         tls_enabled: ini
             .get("security", "tlsEnabled")
             .is_none_or(|v| v == "true"),

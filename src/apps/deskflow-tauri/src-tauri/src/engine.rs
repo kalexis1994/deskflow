@@ -62,6 +62,7 @@ pub struct CoreState {
     pub fingerprint_prompt: Option<FingerprintPrompt>,
     pub unrecognised_client: Option<String>,
     pub refusal: Option<String>,
+    pub connection_failure: Option<String>,
     /// Unix time in ms at which the client will retry the connection.
     pub retry_at: Option<u64>,
     pub missing_layouts: Option<String>,
@@ -298,6 +299,7 @@ impl Hub {
             s.connection_inferred = false;
             s.clients.clear();
             s.tls = None;
+            s.connection_failure = None;
             s.retry_at = None;
         });
     }
@@ -426,6 +428,7 @@ impl Hub {
                 }
                 if args == "Connected" || args == "Listening" {
                     s.refusal = None;
+                    s.connection_failure = None;
                 }
                 s.connection = Some(args);
                 s.connection_inferred = false;
@@ -440,6 +443,7 @@ impl Hub {
             "secureSocket" => s.tls = Some(args),
             "unrecognisedClient" => s.unrecognised_client = Some(args),
             "connectionRefused" => s.refusal = Some(args),
+            "connectionFailure" => s.connection_failure = serde_json::from_str(&args).ok(),
             "retryIn" => s.retry_at = args.parse::<u64>().ok().map(|secs| now_ms() + secs * 1000),
             "peerFingerprint" => {
                 s.peer_fingerprint = Some(args);
@@ -547,6 +551,8 @@ impl Hub {
             s.connection_inferred = false;
             s.last_error = None;
             s.refusal = None;
+            s.connection_failure = None;
+            s.retry_at = None;
             s.peer_fingerprint = None;
             s.fingerprint_prompt = None;
             s.unrecognised_client = None;
@@ -684,6 +690,9 @@ impl Hub {
                 {
                     break;
                 }
+            }
+            if self.snapshot().ipc != IpcStatus::Disconnected || self.child.lock().await.is_some() {
+                return Err(i18n::t("error.engine.restartTimeout"));
             }
         }
         self.start().await

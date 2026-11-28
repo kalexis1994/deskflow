@@ -7,6 +7,9 @@
 #pragma once
 
 #include "IpcServer.h"
+#include "common/Enums.h"
+
+#include <optional>
 
 namespace deskflow::core::ipc {
 
@@ -21,8 +24,14 @@ public:
   static CoreIpcServer &instance();
   static bool exists();
 
+  void setConnectionState(ConnectionState state);
+
 private:
   void processCommand(ClientId client, const std::string &command, const std::vector<std::string> &parts) override;
+  void clientHello(ClientId client) override;
+
+  std::mutex m_connectionMutex;
+  std::optional<ConnectionState> m_connectionState;
 };
 
 } // namespace deskflow::core::ipc

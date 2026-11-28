@@ -19,8 +19,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $serviceName = 'Deskflow'
 $firewallRule = 'Deskflow Tauri'
+$discoveryRule = 'Deskflow Tauri LAN discovery'
 $daemon = Join-Path $InstallDir 'deskflow-daemon.exe'
 $core = Join-Path $InstallDir 'deskflow-core.exe'
+$app = Join-Path $InstallDir 'deskflow-tauri.exe'
 
 function Step([string]$what, [scriptblock]$do) {
     if ($DryRun) {
@@ -104,6 +106,11 @@ if ($Action -eq 'Install') {
         New-NetFirewallRule -DisplayName $firewallRule -Direction Inbound -Action Allow -Program $core -Profile Any | Out-Null
     }
 
+    Step "Allowing local discovery for $app on private and domain networks" {
+        Get-NetFirewallRule -DisplayName $discoveryRule -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+        New-NetFirewallRule -DisplayName $discoveryRule -Direction Inbound -Action Allow -Program $app -Profile Private,Domain -Protocol UDP -LocalPort 5353 -RemoteAddress LocalSubnet | Out-Null
+    }
+
     Step "Starting the $serviceName service" {
         Start-Service -Name $serviceName
     }
@@ -119,7 +126,7 @@ if ($Action -eq 'Install') {
             Write-Host "Leaving the $serviceName service alone: it runs $current"
         }
     }
-    Step 'Removing the firewall rule' {
-        Get-NetFirewallRule -DisplayName $firewallRule -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+    Step 'Removing the firewall rules' {
+        Get-NetFirewallRule -DisplayName $firewallRule,$discoveryRule -ErrorAction SilentlyContinue | Remove-NetFirewallRule
     }
 }

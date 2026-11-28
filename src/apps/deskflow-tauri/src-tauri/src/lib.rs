@@ -1,5 +1,6 @@
 mod clipboard;
 mod computer;
+mod discovery;
 mod engine;
 mod hotkeys;
 mod i18n;
@@ -17,8 +18,9 @@ use std::sync::Arc;
 use serde::Serialize;
 use tauri::{Manager, State, WindowEvent};
 
+use crate::discovery::{Discovery, HostView};
 use crate::engine::{CoreState, Hub};
-use crate::settings::{Changes, Overview, ProcessMode};
+use crate::settings::{Changes, CoreMode, Overview, ProcessMode};
 use crate::update::Updates;
 
 #[derive(Serialize)]
@@ -77,6 +79,50 @@ async fn start_core(hub: State<'_, Arc<Hub>>) -> Result<(), String> {
 #[tauri::command]
 async fn stop_core(hub: State<'_, Arc<Hub>>) -> Result<(), String> {
     hub.inner().stop().await
+}
+
+#[tauri::command]
+async fn discover_hosts(discovery: State<'_, Arc<Discovery>>) -> Result<Vec<HostView>, String> {
+    discovery
+        .search()
+        .await
+        .map_err(|error| i18n::tf("error.discovery.search", &[("reason", &error)]))
+}
+
+#[tauri::command]
+async fn connect_discovered_host(
+    hub: State<'_, Arc<Hub>>,
+    discovery: State<'_, Arc<Discovery>>,
+    id: String,
+) -> Result<Overview, String> {
+    let previous = settings::read_overview().map_err(|e| e.to_string())?;
+    if previous.core_mode != CoreMode::Client {
+        return Err(i18n::t("error.discovery.clientOnly"));
+    }
+    let address = discovery
+        .connection_addresses(&id, previous.tls_enabled)
+        .await
+        .map_err(i18n::t)?;
+    let current = settings::read_overview().map_err(|e| e.to_string())?;
+    if current.core_mode != CoreMode::Client {
+        return Err(i18n::t("error.discovery.clientOnly"));
+    }
+    if current.tls_enabled != previous.tls_enabled {
+        return Err(i18n::t("error.discovery.tlsMismatch"));
+    }
+    let state = hub.snapshot();
+    if current.remote_host == address && state.connection.as_deref() == Some("Connected") {
+        return Ok(current);
+    }
+    if current.remote_host != address {
+        settings::apply_changes(&Changes {
+            core_mode: None,
+            remote_host: Some(address),
+        })
+        .map_err(|e| i18n::tf("error.save", &[("reason", &e)]))?;
+    }
+    hub.inner().restart().await?;
+    settings::read_overview().map_err(|e| e.to_string())
 }
 
 /// Saves the changes and, if the core is running, restarts it so they take effect.
@@ -308,6 +354,9 @@ pub fn run() {
             i18n::load(app.handle());
             let hub = Hub::new(app.handle().clone(), engine::detect_version_id());
             app.manage(hub.clone());
+            let discovery = Discovery::new();
+            app.manage(discovery.clone());
+            tauri::async_runtime::spawn(discovery.advertise(hub.clone()));
             app.manage(Updates::new(
                 app.package_info().version.to_string(),
                 update::saved_channel(app.handle()),
@@ -337,6 +386,8 @@ pub fn run() {
             server_log,
             start_core,
             stop_core,
+            discover_hosts,
+            connect_discovered_host,
             save_settings,
             get_layout,
             save_layout,

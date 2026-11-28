@@ -22,5 +22,7 @@ void ipcSendToClient(const std::string &command, const std::string &args, bool l
 
 void ipcSendConnectionState(deskflow::core::ConnectionState state)
 {
-  ipcSendToClient("connectionState", std::string(deskflow::enumToString(state)));
+  if (deskflow::core::ipc::CoreIpcServer::exists()) {
+    deskflow::core::ipc::CoreIpcServer::instance().setConnectionState(state);
+  }
 }

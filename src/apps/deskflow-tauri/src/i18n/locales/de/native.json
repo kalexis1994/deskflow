@@ -1,4 +1,10 @@
 {
+  "error.discovery.search": "Hosts konnten im Netzwerk nicht gesucht werden: {reason}",
+  "error.discovery.expired": "Suche erneut im Netzwerk nach diesem Host.",
+  "error.discovery.unreachable": "Der Port des Hosts antwortet nicht mehr. Suche erneut nach dem Host.",
+  "error.discovery.tlsMismatch": "Der Host und dieser Computer müssen dieselben TLS-Einstellungen verwenden.",
+  "error.discovery.clientOnly": "Wähle den Clientmodus, um dich mit einem gefundenen Host zu verbinden.",
+  "error.engine.restartTimeout": "Der vorherige Prozess wurde nicht rechtzeitig beendet. Warte, bis er beendet ist, und versuche es erneut.",
   "tray.starting": "Wird gestartet…",
   "tray.stopping": "Wird beendet…",
   "tray.off": "Aus",

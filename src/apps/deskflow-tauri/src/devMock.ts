@@ -261,6 +261,17 @@ mockIPC(
         return null;
       case "local_address":
         return "192.168.1.50";
+      case "discover_hosts":
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        return [
+          { id: "desktop", name: "escritorio", address: "192.168.1.50:24800", tlsEnabled: info.overview.tlsEnabled, reachable: true },
+          { id: "workshop", name: "taller", address: "192.168.1.67:24801", tlsEnabled: info.overview.tlsEnabled, reachable: false },
+        ];
+      case "connect_discovered_host":
+        info.overview.remoteHost = "192.168.1.50:24800";
+        Object.assign(core, { process: "running", connection: "Connected" });
+        void emit("core-state", { ...core });
+        return info.overview;
       case "get_layout":
         return { screens, serverName: info.overview.computerName, foreignConfig: null, imported: false };
       case "save_layout": {

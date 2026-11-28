@@ -136,7 +136,7 @@ void Client::connect(size_t addressIndex)
     // connect
     LOG_VERBOSE("connecting to server");
     setupConnecting();
-    setupTimer();
+    setupTimer(5.0);
     socket->connect(m_serverAddress);
   } catch (BaseException &e) {
     cleanupTimer();
@@ -175,6 +175,7 @@ void Client::refuseConnection(deskflow::core::ConnectionRefusal reason, const ch
 
 void Client::handshakeComplete()
 {
+  cleanupTimer();
   m_ready = true;
   m_computer->enable();
   if (m_relativeMouseMoves && !m_hasRelativeRestorePosition) {
@@ -185,7 +186,7 @@ void Client::handshakeComplete()
 
 bool Client::isConnected() const
 {
-  return (m_server != nullptr);
+  return m_ready;
 }
 
 bool Client::isConnecting() const
@@ -750,9 +751,12 @@ void Client::sendEvent(EventTypes type)
   m_events->addEvent(Event(type, getEventTarget()));
 }
 
-void Client::sendConnectionFailedEvent(const char *msg)
+void Client::sendConnectionFailedEvent(const char *message, const char *code)
 {
-  auto *info = new FailInfo(msg);
+  std::string detail;
+  deskflow::clipboard::appendJsonString(detail, code ? code : message);
+  ipcSendToClient("connectionFailure", detail, true);
+  auto *info = new FailInfo(message);
   info->m_retry = true;
   Event event(EventTypes::ClientConnectionFailed, getEventTarget(), info, Event::EventFlags::DontFreeData);
   m_events->addEvent(std::move(event));
@@ -834,10 +838,10 @@ bool Client::setupComputer(int16_t protocolMinor)
   return m_server != nullptr;
 }
 
-void Client::setupTimer()
+void Client::setupTimer(double timeout)
 {
   assert(m_timer == nullptr);
-  m_timer = m_events->newOneShotTimer(2.0, nullptr);
+  m_timer = m_events->newOneShotTimer(timeout, nullptr);
   m_events->addHandler(EventTypes::Timer, m_timer, [this](const auto &) { handleConnectTimeout(); });
 }
 
@@ -939,30 +943,41 @@ void Client::handleConnectionFailed(const Event &event)
 
 void Client::handleConnectTimeout()
 {
-  cleanupTimer();
-  cleanupConnecting();
-  cleanupConnection();
-  cleanupStream();
+  const bool greeted = m_server != nullptr;
+  cleanup();
   LOG_VERBOSE("connection timed out");
-  sendConnectionFailedEvent("Timed out");
+  sendConnectionFailedEvent(
+      greeted ? "Timed out waiting for the server to finish setup" : "Timed out waiting for the server hello",
+      greeted ? "serverSetupTimeout" : "serverHelloTimeout"
+  );
 }
 
 void Client::handleOutputError()
 {
+  const bool wasReady = m_ready;
   cleanupTimer();
   cleanupComputer();
   cleanupConnection();
   LOG_WARN("error sending to server");
-  sendEvent(EventTypes::ClientDisconnected);
+  if (wasReady) {
+    sendEvent(EventTypes::ClientDisconnected);
+  } else {
+    sendConnectionFailedEvent("Could not send to the server during setup", "setupWriteFailed");
+  }
 }
 
 void Client::handleDisconnected()
 {
+  const bool wasReady = m_ready;
   cleanupTimer();
   cleanupComputer();
   cleanupConnection();
   LOG_VERBOSE("disconnected");
-  sendEvent(EventTypes::ClientDisconnected);
+  if (wasReady) {
+    sendEvent(EventTypes::ClientDisconnected);
+  } else {
+    sendConnectionFailedEvent("The server closed the connection during setup", "setupDisconnected");
+  }
 }
 
 void Client::handleDisconnectRequested(const Event &event)
@@ -1072,10 +1087,9 @@ void Client::handleHello()
   // we cannot re-use `readf` to check for various hello messages,
   // as `readf` eats bytes (advances the stream position reference).
   std::string protocolName;
-  ProtocolUtil::readf(m_stream, kMsgHello, &protocolName, &serverMajor, &serverMinor);
-
-  if (const auto proto = networkProtocolFromString(protocolName); proto == NetworkProtocol::Unknown) {
-    LOG_WARN("hello back received with protocol: '%s'", protocolName.c_str());
+  if (!ProtocolUtil::readf(m_stream, kMsgHello, &protocolName, &serverMajor, &serverMinor) ||
+      networkProtocolFromString(protocolName) == NetworkProtocol::Unknown) {
+    LOG_WARN("invalid server hello with protocol: '%s'", protocolName.c_str());
     sendConnectionFailedEvent("got invalid hello message from server");
     cleanupTimer();
     cleanupConnection();
@@ -1119,6 +1133,7 @@ void Client::handleHello()
 
   // now connected but waiting to complete handshake
   cleanupTimer();
+  setupTimer(10.0);
 
   // make sure we process any remaining messages later.  we won't
   // receive another event for already pending messages so we fake
@@ -1133,7 +1148,7 @@ void Client::handleSuspend()
   if (!m_suspended) {
     LOG_INFO("suspend");
     m_suspended = true;
-    bool wasConnected = isConnected();
+    bool wasConnected = isConnected() || isConnecting();
     disconnect(nullptr);
     m_connectOnResume = wasConnected;
   }
