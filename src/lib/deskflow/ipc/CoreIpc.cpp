@@ -20,9 +20,14 @@ void ipcSendToClient(const std::string &command, const std::string &args, bool l
   deskflow::core::ipc::CoreIpcServer::instance().broadcastCommand(command, args, latestOnly);
 }
 
-void ipcSendConnectionState(deskflow::core::ConnectionState state)
+void ipcSendStateToClient(const std::string &command, const std::string &args)
 {
   if (deskflow::core::ipc::CoreIpcServer::exists()) {
-    deskflow::core::ipc::CoreIpcServer::instance().setConnectionState(state);
+    deskflow::core::ipc::CoreIpcServer::instance().setState(command, args);
   }
+}
+
+void ipcSendConnectionState(deskflow::core::ConnectionState state)
+{
+  ipcSendStateToClient("connectionState", std::string(deskflow::enumToString(state)));
 }

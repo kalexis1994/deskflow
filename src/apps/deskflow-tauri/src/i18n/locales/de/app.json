@@ -1,4 +1,7 @@
 {
+  "status.pendingLayout.title": "Clients verbunden",
+  "status.pendingLayout.server": "Füge die Clients zur Bildschirmanordnung hinzu, um Maus und Tastatur zu teilen.",
+  "status.pendingLayout.client": "Der Host muss dich zur Bildschirmanordnung hinzufügen, um Maus und Tastatur zu teilen.",
   "status.off.findHost": "Suche einen Host im Netzwerk oder gib seine Adresse ein, um dich zu verbinden.",
   "status.connecting.serverHelloTimeout": "Zeitüberschreitung beim Warten auf die Begrüßung des Hosts.",
   "status.connecting.serverSetupTimeout": "Der Host hat den Verbindungsaufbau nicht rechtzeitig abgeschlossen.",

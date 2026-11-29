@@ -31,8 +31,8 @@
 #include "server/ClientProxyUnknown.h"
 #include "server/PrimaryClient.h"
 
-#ifdef _WIN32
 #include <algorithm>
+#ifdef _WIN32
 #include <array>
 #endif
 #include <cmath>
@@ -120,8 +120,7 @@ Server::Server(ServerConfig &config, PrimaryClient *primaryClient, deskflow::Com
       [this](const auto &e) { handleMotionSecondaryEvent(e); }
   );
   m_events->addHandler(
-      EventTypes::PrimaryComputerRawMotionOnSecondary, m_primaryClient->getEventTarget(),
-      [this](const auto &e) {
+      EventTypes::PrimaryComputerRawMotionOnSecondary, m_primaryClient->getEventTarget(), [this](const auto &e) {
         const auto *info = static_cast<IPlatformComputer::MotionInfo *>(e.getData());
         onRawMouseMoveSecondary(info->m_x, info->m_y);
       }
@@ -258,6 +257,7 @@ bool Server::setConfig(const ServerConfig &config)
   // close clients that are connected but being dropped from the
   // configuration.
   closeClients(config);
+  activatePendingClients(config);
 
   // cut over
   processOptions();
@@ -297,11 +297,28 @@ void Server::adoptClient(BaseClientProxy *client)
     handleClientDisconnected(client);
   });
 
-  // name must be in our configuration
-  if (!m_config->isComputer(client->getName())) {
-    LOG_WARN("unrecognised client name \"%s\", check server config", client->getName().c_str());
-    ipcSendToClient("unrecognisedClient", client->getName());
-    closeClient(client, kMsgEUnknown);
+  const auto name = client->getName();
+  if (!m_config->isComputer(name)) {
+    constexpr size_t maxPendingClients = 16;
+    if (name.empty() || std::ranges::any_of(name, [](unsigned char ch) { return ch < 32 || ch == 127; })) {
+      closeClient(client, kMsgEBad);
+      return;
+    }
+    if (m_pendingClients.contains(name)) {
+      closeClient(client, kMsgEBusy);
+      return;
+    }
+    if (m_pendingClients.size() >= maxPendingClients) {
+      closeClient(client, kMsgCClose);
+      return;
+    }
+    m_pendingClients.emplace(name, client);
+    LOG_INFO("client \"%s\" connected and is waiting to be added to the layout", name.c_str());
+    // The classic GUI uses this event to offer to add the new computer.
+    ipcSendToClient("unrecognisedClient", name);
+    sendConnectedClientsIpc();
+    ipcSendConnectionState(deskflow::core::ConnectionState::Connected);
+    sendOptions(client);
     return;
   }
 
@@ -332,7 +349,10 @@ void Server::adoptClient(BaseClientProxy *client)
 void Server::disconnect()
 {
   // close all secondary clients
-  if (m_clients.size() > 1 || !m_oldClients.empty()) {
+  if (getNumClients() > 1 || !m_oldClients.empty()) {
+    while (!m_pendingClients.empty()) {
+      closeClient(m_pendingClients.begin()->second, kMsgCClose);
+    }
     Config emptyConfig(m_events);
     closeClients(emptyConfig);
   } else {
@@ -349,7 +369,7 @@ std::string Server::protocolString() const
 
 uint32_t Server::getNumClients() const
 {
-  return (int32_t)m_clients.size();
+  return static_cast<uint32_t>(m_clients.size() + m_pendingClients.size());
 }
 
 void Server::getClients(std::vector<std::string> &list) const
@@ -371,7 +391,21 @@ void Server::sendConnectedClientsIpc() const
       clientList += name;
     }
   }
-  ipcSendToClient("connectedClients", clientList);
+  ipcSendStateToClient("connectedClients", clientList);
+
+  std::string pending = "[";
+  for (const auto &[name, _] : m_pendingClients) {
+    if (pending.size() > 1)
+      pending += ',';
+    deskflow::clipboard::appendJsonString(pending, name);
+  }
+  pending += ']';
+  ipcSendStateToClient("pendingClients", pending);
+}
+
+bool Server::isClientInLayout(BaseClientProxy *client) const
+{
+  return m_clientSet.contains(client);
 }
 
 std::string Server::getName(const BaseClientProxy *client) const
@@ -1109,6 +1143,8 @@ uint32_t Server::getCorner(const BaseClientProxy *client, int32_t x, int32_t y, 
 
 void Server::mouseCaptured(BaseClientProxy *client, bool captured)
 {
+  if (!isClientInLayout(client))
+    return;
   const bool wasGameMode = isGameMode();
   if (captured) {
     m_mouseCapturedBy = client;
@@ -1131,6 +1167,8 @@ void Server::mouseCaptured(BaseClientProxy *client, bool captured)
 
 void Server::clientMonitors(BaseClientProxy *client, std::vector<deskflow::Monitor> monitors)
 {
+  if (!isClientInLayout(client))
+    return;
   LOG_DEBUG("computer \"%s\" has %zu monitors", getName(client).c_str(), monitors.size());
   m_clientMonitors[getName(client)] = std::move(monitors);
   reportMonitors();
@@ -1236,6 +1274,13 @@ void Server::stopRelativeMoves()
 
 void Server::sendOptions(BaseClientProxy *client) const
 {
+  if (!isClientInLayout(client)) {
+    // SetOptions completes the wire handshake. Give the waiting peer only the
+    // options it needs to keep the connection alive with sharing disabled.
+    client->resetOptions();
+    client->setOptions({kOptionLayoutPending, 1, kOptionClipboardSharing, 0});
+    return;
+  }
   OptionsList optionsList;
 
   // look up options for client
@@ -1326,8 +1371,10 @@ void Server::processOptions()
     } else if (id == kOptionClipboardSharingSize) {
       if (value <= 0) {
         m_maximumClipboardSize = 0;
-        LOG_INFO("clipboard sharing is disabled because the "
-                 "maximum shared clipboard size is set to 0");
+        LOG_INFO(
+            "clipboard sharing is disabled because the "
+            "maximum shared clipboard size is set to 0"
+        );
       } else {
         m_maximumClipboardSize = static_cast<size_t>(value);
       }
@@ -1517,10 +1564,10 @@ void Server::handleClientDisconnected(BaseClientProxy *client)
   removeActiveClient(client);
   removeOldClient(client);
 
-  // m_clients always contains the primary (server) computer, so 1 means no remote clients.
+  // The count includes the primary computer.
   using enum deskflow::core::ConnectionState;
-  ipcSendConnectionState(m_clients.size() <= 1 ? Listening : Connected);
   sendConnectedClientsIpc();
+  ipcSendConnectionState(getNumClients() <= 1 ? Listening : Connected);
 
   delete client;
 }
@@ -2422,6 +2469,11 @@ bool Server::addClient(BaseClientProxy *client)
 bool Server::removeClient(BaseClientProxy *client)
 {
   using enum EventTypes;
+  if (const auto waiting = m_pendingClients.find(client->getName());
+      waiting != m_pendingClients.end() && waiting->second == client) {
+    m_pendingClients.erase(waiting);
+    return true;
+  }
   // return false if not in list
   ClientSet::iterator i = m_clientSet.find(client);
   if (i == m_clientSet.end()) {
@@ -2462,7 +2514,7 @@ bool Server::removeClient(BaseClientProxy *client)
   }
 
   // remove from list
-  m_clients.erase(getName(client));
+  std::erase_if(m_clients, [client](const auto &entry) { return entry.second == client; });
   m_clientSet.erase(i);
 
   return true;
@@ -2525,12 +2577,33 @@ void Server::closeClients(const ServerConfig &config)
   }
 }
 
+void Server::activatePendingClients(const ServerConfig &config)
+{
+  bool changed = false;
+  for (auto it = m_pendingClients.begin(); it != m_pendingClients.end();) {
+    if (!config.isComputer(it->first)) {
+      ++it;
+      continue;
+    }
+    auto *client = it->second;
+    it = m_pendingClients.erase(it);
+    changed = true;
+    if (!addClient(client)) {
+      closeClient(client, kMsgEBusy);
+    } else if (m_activeSaver != nullptr) {
+      client->screensaver(true);
+    }
+  }
+  if (changed)
+    sendConnectedClientsIpc();
+}
+
 void Server::removeActiveClient(BaseClientProxy *client)
 {
   if (removeClient(client)) {
     forceLeaveClient(client);
     m_events->removeHandler(EventTypes::ClientProxyDisconnected, client);
-    if (m_clients.size() == 1 && m_oldClients.empty()) {
+    if (getNumClients() == 1 && m_oldClients.empty()) {
       m_events->addEvent(Event(EventTypes::ServerDisconnected, this));
     }
   }
@@ -2545,7 +2618,7 @@ void Server::removeOldClient(BaseClientProxy *client)
     m_events->removeHandler(Timer, i->second);
     m_events->deleteTimer(i->second);
     m_oldClients.erase(i);
-    if (m_clients.size() == 1 && m_oldClients.empty()) {
+    if (getNumClients() == 1 && m_oldClients.empty()) {
       m_events->addEvent(Event(ServerDisconnected, this));
     }
   }

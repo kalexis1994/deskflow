@@ -61,6 +61,8 @@ pub struct CoreState {
     /// A peer presented a fingerprint we do not trust yet; the person must decide.
     pub fingerprint_prompt: Option<FingerprintPrompt>,
     pub unrecognised_client: Option<String>,
+    pub pending_clients: Vec<String>,
+    pub layout_pending: bool,
     pub refusal: Option<String>,
     pub connection_failure: Option<String>,
     /// Unix time in ms at which the client will retry the connection.
@@ -298,6 +300,9 @@ impl Hub {
             s.connection = None;
             s.connection_inferred = false;
             s.clients.clear();
+            s.pending_clients.clear();
+            s.unrecognised_client = None;
+            s.layout_pending = false;
             s.tls = None;
             s.connection_failure = None;
             s.retry_at = None;
@@ -442,6 +447,13 @@ impl Hub {
             }
             "secureSocket" => s.tls = Some(args),
             "unrecognisedClient" => s.unrecognised_client = Some(args),
+            "pendingClients" => {
+                if let Ok(pending) = serde_json::from_str(&args) {
+                    s.pending_clients = pending;
+                    s.unrecognised_client = None;
+                }
+            }
+            "layoutPending" => s.layout_pending = args == "1",
             "connectionRefused" => s.refusal = Some(args),
             "connectionFailure" => s.connection_failure = serde_json::from_str(&args).ok(),
             "retryIn" => s.retry_at = args.parse::<u64>().ok().map(|secs| now_ms() + secs * 1000),
@@ -556,6 +568,8 @@ impl Hub {
             s.peer_fingerprint = None;
             s.fingerprint_prompt = None;
             s.unrecognised_client = None;
+            s.pending_clients.clear();
+            s.layout_pending = false;
             s.missing_layouts = None;
             s.game_mode = None;
             s.server_log_available = false;

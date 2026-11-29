@@ -1,4 +1,6 @@
 {
+  "editor.pendingConnected": "{name} ist verbunden. Füge das Gerät zur Anordnung hinzu, um Maus und Tastatur zu teilen.",
+  "editor.pendingSave": "{name} ist verbunden. Speichere die Anordnung, um Maus und Tastatur freizugeben.",
   "add": "Hinzufügen",
   "editor.title": "Bildschirmanordnung",
   "editor.intro": "Ordnen Sie die Bildschirme so an, wie sie auf Ihrem Schreibtisch stehen. Die Maus wechselt dort, wo sich Kanten berühren.",

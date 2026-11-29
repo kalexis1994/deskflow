@@ -60,7 +60,9 @@ fn status_line(core: &CoreState) -> String {
 
 /// A trust decision only a person can make, which a hidden window wouldn't show.
 fn waiting_for_person(core: &CoreState) -> bool {
-    core.fingerprint_prompt.is_some() || core.unrecognised_client.is_some()
+    core.fingerprint_prompt.is_some()
+        || core.unrecognised_client.is_some()
+        || !core.pending_clients.is_empty()
 }
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {

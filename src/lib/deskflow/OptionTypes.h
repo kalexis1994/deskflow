@@ -67,6 +67,8 @@ static const OptionID kOptionMouseCapture = OPTION_CODE("MCAP");
 static const OptionID kOptionMonitors = OPTION_CODE("MONS");
 //! The server shows its log to its clients when they ask (kMsgQServerLog)
 static const OptionID kOptionServerLog = OPTION_CODE("SLOG");
+//! The connection is established and the client is waiting to be added to the layout.
+static const OptionID kOptionLayoutPending = OPTION_CODE("LPEN");
 //@}
 
 //! @name Computer switch corner masks

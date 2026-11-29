@@ -1,4 +1,7 @@
 {
+  "status.pendingLayout.title": "Clients connected",
+  "status.pendingLayout.server": "Add the clients to the screen layout to share the mouse and keyboard.",
+  "status.pendingLayout.client": "The host needs to add you to its screen layout to share the mouse and keyboard.",
   "status.off.findHost": "Find a host on the network or enter its address to connect.",
   "status.connecting.serverHelloTimeout": "Timed out waiting for the host to respond with a greeting.",
   "status.connecting.serverSetupTimeout": "The host did not finish the handshake in time.",

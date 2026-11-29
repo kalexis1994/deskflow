@@ -1,4 +1,7 @@
 {
+  "status.pendingLayout.title": "Clientes conectados",
+  "status.pendingLayout.server": "Agregá los clientes al diseño de pantallas para compartir el mouse y el teclado.",
+  "status.pendingLayout.client": "El host debe agregarte a su diseño de pantallas para compartir el mouse y el teclado.",
   "status.off.findHost": "Buscá un host en la red o ingresá su dirección para conectarte.",
   "status.connecting.serverHelloTimeout": "Se agotó el tiempo de espera del saludo del host.",
   "status.connecting.serverSetupTimeout": "El host no terminó la negociación a tiempo.",

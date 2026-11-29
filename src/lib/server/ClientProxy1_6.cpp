@@ -52,7 +52,8 @@ bool ClientProxy1_6::parseMessage(const uint8_t *code)
     // only while offered: a setting turned off since says nothing
     std::string text;
     if (const auto *log = RecentLogOutputter::instance();
-        log != nullptr && CoreSettings::value(CoreSettings::Server::ShareLog).toBool()) {
+        log != nullptr && m_server->isClientInLayout(this) &&
+        CoreSettings::value(CoreSettings::Server::ShareLog).toBool()) {
       text = log->text(kMaxServerLogBytes);
     }
     LOG_DEBUG("sending the log to \"%s\", %zu bytes", getName().c_str(), text.size());
@@ -83,7 +84,7 @@ void ClientProxy1_6::recvFileClipboard()
   uint32_t megabytes = 0;
   ProtocolUtil::readf(getStream(), kMsgCFileClipboard + 4, &megabytes);
   const auto maxBytes = m_server->fileClipboardMaxBytes();
-  if (maxBytes == 0 || megabytes == 0)
+  if (!m_server->isClientInLayout(this) || maxBytes == 0 || megabytes == 0)
     return; // never offered, or the client turned it off
   const auto peerMaxBytes = static_cast<uint64_t>(megabytes) * 1024 * 1024;
   if (m_files) {
@@ -134,6 +135,7 @@ void ClientProxy1_6::recvFileClipboard()
 
 bool ClientProxy1_6::recvFileMessage(const uint8_t *code)
 {
+  auto *files = m_server->isClientInLayout(this) ? m_files.get() : nullptr;
   // read whole even with nothing to give it to: the next message follows
   std::string id;
   std::string data;
@@ -141,25 +143,25 @@ bool ClientProxy1_6::recvFileMessage(const uint8_t *code)
   if (memcmp(code, kMsgDFileList, 4) == 0) {
     ProtocolUtil::readf(getStream(), kMsgDFileList + 4, &id, &data);
     LOG_DEBUG("recv file list %s from \"%s\", %zu bytes", id.c_str(), getName().c_str(), data.size());
-    if (m_files)
-      m_files->onList(id, data);
+    if (files)
+      files->onList(id, data);
   } else if (memcmp(code, kMsgDFileChunk, 4) == 0) {
     ProtocolUtil::readf(getStream(), kMsgDFileChunk + 4, &id, &index, &data);
-    if (m_files)
-      m_files->onChunk(id, index, data);
+    if (files)
+      files->onChunk(id, index, data);
   } else if (memcmp(code, kMsgDFileDone, 4) == 0) {
     ProtocolUtil::readf(getStream(), kMsgDFileDone + 4, &id, &index, &data);
-    if (m_files)
-      m_files->onDone(id, index, data);
+    if (files)
+      files->onDone(id, index, data);
   } else if (memcmp(code, kMsgDFileAck, 4) == 0) {
     ProtocolUtil::readf(getStream(), kMsgDFileAck + 4, &id);
-    if (m_files)
-      m_files->onAck(id);
+    if (files)
+      files->onAck(id);
   } else if (memcmp(code, kMsgDFileCancel, 4) == 0) {
     ProtocolUtil::readf(getStream(), kMsgDFileCancel + 4, &id, &data);
     LOG_DEBUG("recv file cancel %s from \"%s\": %s", id.c_str(), getName().c_str(), data.c_str());
-    if (m_files)
-      m_files->onCancel(id, data);
+    if (files)
+      files->onCancel(id, data);
   } else {
     return false;
   }

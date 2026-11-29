@@ -1,4 +1,6 @@
 {
+  "editor.pendingConnected": "{name} is connected. Add it to the layout to share the mouse and keyboard.",
+  "editor.pendingSave": "{name} is connected. Save the layout to enable the mouse and keyboard.",
   "add": "Add",
   "editor.title": "Screen layout",
   "editor.intro": "Arrange the screens the way they sit on your desk. The mouse crosses wherever edges touch.",

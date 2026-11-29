@@ -1,4 +1,6 @@
 {
+  "editor.pendingConnected": "{name} está conectado. Adicione-o à disposição para compartilhar o mouse e o teclado.",
+  "editor.pendingSave": "{name} está conectado. Salve a disposição para ativar o mouse e o teclado.",
   "add": "Adicionar",
   "editor.title": "Disposição das telas",
   "editor.intro": "Posicione as telas como elas estão na sua mesa. O mouse passa pelas bordas que se tocam.",

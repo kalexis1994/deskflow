@@ -34,6 +34,9 @@ export function describeStatus(
     case "Connected":
       if (isServer) {
         const n = core.clients.length;
+        if (n === 0 && core.pendingClients?.length) {
+          return { tone: "ok", title: t("app.status.pendingLayout.title"), detail: t("app.status.pendingLayout.server") };
+        }
         return {
           tone: "ok",
           title:
@@ -48,7 +51,7 @@ export function describeStatus(
       return {
         tone: "ok",
         title: host ? t("app.status.connected.title", { host }) : t("app.status.connected.titleUnknown"),
-        detail: t("app.status.connected.detail"),
+        detail: t(core.layoutPending ? "app.status.pendingLayout.client" : "app.status.connected.detail"),
       };
     case "Listening":
       return {

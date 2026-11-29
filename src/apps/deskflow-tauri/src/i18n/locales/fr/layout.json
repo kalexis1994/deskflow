@@ -1,4 +1,6 @@
 {
+  "editor.pendingConnected": "{name} est connecté. Ajoutez-le à la disposition pour partager la souris et le clavier.",
+  "editor.pendingSave": "{name} est connecté. Enregistrez la disposition pour activer la souris et le clavier.",
   "add": "Ajouter",
   "editor.title": "Disposition des écrans",
   "editor.intro": "Placez les écrans comme sur votre bureau. La souris passe par les bords qui se touchent.",

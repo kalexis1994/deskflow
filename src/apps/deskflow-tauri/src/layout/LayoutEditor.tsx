@@ -383,8 +383,7 @@ export function LayoutEditor({ core, address, port, onSaved }: Props) {
   const px = (r: g.Rect) => ({ left: view.ox + r.x * view.scale, top: view.oy + r.y * view.scale, width: r.w * view.scale, height: r.h * view.scale });
   const running = core.process === "running";
   const guides = drag && drag.kind !== "pan" ? drag.guides : [];
-  const pending = core.unrecognisedClient;
-  const pendingInLayout = pending ? screens.some((s) => s.name.toLowerCase() === pending.toLowerCase()) : false;
+  const pendingClients = core.pendingClients?.length ? core.pendingClients : core.unrecognisedClient ? [core.unrecognisedClient] : [];
 
   return (
     <section className="card le">
@@ -405,18 +404,20 @@ export function LayoutEditor({ core, address, port, onSaved }: Props) {
           <span>{tNode("layout.editor.foreignConfig", { file: <code>{meta.foreignConfig}</code> })}</span>
         </div>
       )}
-      {pending && !(pendingInLayout && !hist.dirty) && (
-        <div className="alert alert--warn le__pending">
-          <span>
-            {tNode(pendingInLayout ? "layout.editor.pendingInLayout" : "layout.editor.pendingMissing", { name: <strong>{pending}</strong> })}
-          </span>
-          {!pendingInLayout && (
-            <button className="btn btn--primary btn--small" onClick={() => addScreen(pending)}>
-              {t("layout.add")}
-            </button>
-          )}
-        </div>
-      )}
+      {pendingClients.map((name) => {
+        const inLayout = screens.some((screen) => screen.name.toLowerCase() === name.toLowerCase());
+        if (inLayout && !hist.dirty) return null;
+        const connected = core.pendingClients?.includes(name);
+        const message = connected
+          ? inLayout ? "pendingSave" : "pendingConnected"
+          : inLayout ? "pendingInLayout" : "pendingMissing";
+        return (
+          <div key={name} className="alert alert--warn le__pending">
+            <span>{tNode(`layout.editor.${message}`, { name: <strong>{name}</strong> })}</span>
+            {!inLayout && <button className="btn btn--primary btn--small" onClick={() => addScreen(name)}>{t("layout.add")}</button>}
+          </div>
+        );
+      })}
 
       <div className="le__toolbar">
         <button className="btn btn--secondary btn--small" onClick={() => addScreen()} title={t("layout.editor.addComputerTitle")}>

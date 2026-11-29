@@ -366,6 +366,8 @@ void Client::screensaver(bool activate)
 
 void Client::resetOptions()
 {
+  m_enableClipboard = true;
+  m_maximumClipboardSize = INT_MAX;
   m_relativeMouseMoves = false;
   m_watchMouseCapture = false;
   m_sendMonitors = false;
@@ -382,50 +384,35 @@ void Client::setOptions(const OptionsList &options)
     return;
   }
 
-  for (auto index = options.begin(); index != options.end(); ++index) {
-    const OptionID id = *index;
+  bool layoutPending = false;
+  for (size_t i = 0; i < options.size(); i += 2) {
+    const OptionID id = options[i];
+    const auto value = options[i + 1];
     if (id == kOptionFileClipboard) {
-      index++;
-      if (index != options.end() && *index > 0) {
-        enableFiles(static_cast<uint64_t>(*index) * 1024 * 1024);
+      if (value > 0) {
+        enableFiles(static_cast<uint64_t>(value) * 1024 * 1024);
       }
+    } else if (id == kOptionLayoutPending) {
+      layoutPending = value != 0;
     } else if (id == kOptionServerLog) {
-      index++;
-      if (index != options.end()) {
-        reportServerLogAvailable(*index != 0);
-      }
+      reportServerLogAvailable(value != 0);
     } else if (id == kOptionMonitors) {
-      index++;
-      if (index != options.end()) {
-        m_sendMonitors = *index != 0;
-        sendMonitors();
-      }
+      m_sendMonitors = value != 0;
+      sendMonitors();
     } else if (id == kOptionMouseCapture) {
-      index++;
-      if (index != options.end()) {
-        m_watchMouseCapture = *index != 0;
-        watchMouseCapture(m_watchMouseCapture && m_active);
-      }
+      m_watchMouseCapture = value != 0;
+      watchMouseCapture(m_watchMouseCapture && m_active);
     } else if (id == kOptionClipboardSharing) {
-      index++;
-      if (index != options.end()) {
-        if (!*index) {
-          LOG_INFO("clipboard sharing disabled by server");
-        }
-        m_enableClipboard = *index;
+      if (value == 0) {
+        LOG_INFO("clipboard sharing disabled by server");
       }
+      m_enableClipboard = value != 0;
     } else if (id == kOptionClipboardSharingSize) {
-      index++;
-      if (index != options.end()) {
-        m_maximumClipboardSize = *index;
-      }
+      m_maximumClipboardSize = value;
     } else if (id == kOptionRelativeMouseMoves) {
-      index++;
-      if (index != options.end()) {
-        m_relativeMouseMoves = (*index != 0);
-        if (m_relativeMouseMoves && m_ready && !m_hasRelativeRestorePosition) {
-          saveRelativeRestorePosition();
-        }
+      m_relativeMouseMoves = value != 0;
+      if (m_relativeMouseMoves && m_ready && !m_hasRelativeRestorePosition) {
+        saveRelativeRestorePosition();
       }
     }
   }
@@ -435,6 +422,7 @@ void Client::setOptions(const OptionsList &options)
     LOG_INFO("clipboard sharing is disabled because the server set the maximum clipboard size to 0");
   }
 
+  ipcSendStateToClient("layoutPending", layoutPending ? "1" : "0");
   m_computer->setOptions(options);
 }
 
@@ -882,6 +870,7 @@ void Client::cleanupComputer()
   watchMouseCapture(false);
   reportServerLogAvailable(false);
   if (m_server != nullptr) {
+    ipcSendStateToClient("layoutPending", "0");
     if (m_ready) {
       m_computer->disable();
       m_ready = false;

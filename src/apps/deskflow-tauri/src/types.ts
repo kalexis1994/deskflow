@@ -37,6 +37,8 @@ export interface CoreState {
   peerFingerprint: string | null;
   fingerprintPrompt: FingerprintPrompt | null;
   unrecognisedClient: string | null;
+  pendingClients?: string[];
+  layoutPending?: boolean;
   refusal: ConnectionRefusal | null;
   connectionFailure?: string | null;
   retryAt: number | null;

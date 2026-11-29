@@ -240,6 +240,7 @@ public:
       const std::vector<std::string> &clients
   );
   void sendConnectedClientsIpc() const;
+  bool isClientInLayout(BaseClientProxy *client) const;
   size_t getMaximumClipboardSizeBytes() const;
 
   //@}
@@ -433,9 +434,7 @@ private:
   // close clients not in \p config
   void closeClients(const ServerConfig &config);
 
-  // close all clients whether they've completed the handshake or not,
-  // except the primary client
-  void closeAllClients();
+  void activatePendingClients(const ServerConfig &config);
 
   // remove clients from internal state
   void removeActiveClient(BaseClientProxy *);
@@ -523,6 +522,9 @@ private:
   using ClientSet = std::set<BaseClientProxy *>;
   ClientList m_clients;
   ClientSet m_clientSet;
+
+  // Connected peers that are outside all input and sharing routes.
+  std::map<std::string, BaseClientProxy *, deskflow::string::CaselessCmp> m_pendingClients;
 
   // all old connections that we're waiting to hangup
   using OldClients = std::map<BaseClientProxy *, EventQueueTimer *>;

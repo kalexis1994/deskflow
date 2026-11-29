@@ -80,7 +80,9 @@ const core: CoreState = {
   fingerprintPrompt: params.get("fingerprint")
     ? { fingerprint: "4577ebbf2317c8d371fc408d2b72810c237473f774260d158bbb9eb6fe549dc1", mode: params.get("mode") === "client" ? "client" : "server" }
     : null,
-  unrecognisedClient: params.get("pending") ?? null,
+  unrecognisedClient: null,
+  pendingClients: params.getAll("pending").filter(Boolean),
+  layoutPending: params.get("mode") === "client" && params.has("pending"),
   refusal: null,
   retryAt: null,
   missingLayouts: null,
@@ -280,9 +282,10 @@ mockIPC(
           if (r.from === info.overview.computerName) info.overview.computerName = r.to;
         }
         await new Promise((r) => setTimeout(r, 300));
-        if (core.unrecognisedClient && screens.some((s) => s.name === core.unrecognisedClient)) {
-          core.clients = [...core.clients, core.unrecognisedClient];
-          core.unrecognisedClient = null;
+        const added = core.pendingClients?.filter((name) => screens.some((screen) => screen.name === name)) ?? [];
+        if (added.length > 0) {
+          core.clients = [...core.clients, ...added];
+          core.pendingClients = core.pendingClients?.filter((name) => !added.includes(name));
           emit("core-state", { ...core });
         }
         return { screens, serverName: info.overview.computerName, foreignConfig: null, imported: false };

@@ -1,4 +1,6 @@
 {
+  "editor.pendingConnected": "{name} está conectado. Agregalo al diseño para compartir el mouse y el teclado.",
+  "editor.pendingSave": "{name} está conectado. Guardá el diseño para habilitar el mouse y el teclado.",
   "add": "Agregar",
   "editor.title": "Diseño de pantallas",
   "editor.intro": "Ubicá las pantallas como están en tu escritorio. El mouse pasa por los bordes que se tocan.",

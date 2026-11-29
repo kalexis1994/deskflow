@@ -1,4 +1,7 @@
 {
+  "status.pendingLayout.title": "Clients connectés",
+  "status.pendingLayout.server": "Ajoutez les clients à la disposition des écrans pour partager la souris et le clavier.",
+  "status.pendingLayout.client": "L’hôte doit vous ajouter à sa disposition des écrans pour partager la souris et le clavier.",
   "status.off.findHost": "Recherchez un hôte sur le réseau ou saisissez son adresse pour vous connecter.",
   "status.connecting.serverHelloTimeout": "Le délai d’attente du message d’accueil de l’hôte a expiré.",
   "status.connecting.serverSetupTimeout": "L’hôte n’a pas terminé la négociation à temps.",
